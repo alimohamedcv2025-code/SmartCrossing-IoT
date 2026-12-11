@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>SmartCrossing | Control Center</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js"></script>
+<script defer src="core.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<aside class="sidebar">
+<div class="brand"><div class="logo">╫</div><div><strong>SmartCrossing</strong><small>Railway control center</small></div></div>
+<nav aria-label="Main navigation">
+<button data-page="overview" class="selected" aria-current="page">◉ <span>Overview</span></button>
+<button data-page="sensors">◎ <span>Live sensors</span></button>
+<button data-page="control">⌘ <span>Control center</span></button>
+<button data-page="diagnostics">△ <span>Diagnostics</span><span id="nav-alert" class="nav-count">—</span></button>
+<button data-page="analytics">▥ <span>Analytics</span></button>
+<button data-page="history">≡ <span>Event history</span></button>
+<button data-page="settings">⚙ <span>Settings</span></button>
+</nav><div class="sidefoot"><span class="dot"></span> ESP32 · MQTT v3.1.1<br><small>Firmware V3 compatible</small></div>
+</aside>
+<main>
+<header><div><p class="eyebrow">OPERATIONS / DEMO01</p><h1 id="page-title">Overview</h1></div><div class="head-actions"><span id="connection" class="pill neutral" role="status">Disconnected</span><button id="theme" class="quiet" aria-label="Toggle color theme">◐</button></div></header>
+<div id="offline-banner" class="banner" role="status">Connect to MQTT in Settings. Controls are disabled.</div>
+<div class="meta-strip"><span>Device <b id="device">—</b></span><span>Last packet <b id="clock">—</b></span><span>Update <b id="freshness">—</b></span><span>Broker <b id="broker">Disconnected</b></span><span>Subscription <b id="subscription">—</b></span></div>
+<section id="overview" class="page">
+<div class="metrics">
+<article class="metric"><small>System phase</small><strong id="phase">Unknown</strong><span id="phase-sub">Awaiting ESP32</span></article>
+<article class="metric"><small>Train status</small><strong id="train-status">Unknown</strong><span id="train-sub">No live data</span></article>
+<article class="metric"><small>Gate A / B</small><strong id="gate-summary">— / —</strong><span>Commanded positions</span></article>
+<article class="metric"><small>Sensor health</small><strong id="health-summary">— / 6</strong><span id="health-sub">No live data</span></article>
+</div>
+<div class="overview-grid">
+<article class="panel map-panel"><div class="panel-head"><div><h2>Live crossing monitor</h2><p>Phase-based schematic · not exact positioning</p></div><span id="map-badge" class="pill neutral">Offline</span></div>
+<div class="map" id="map" data-phase="offline">
+<svg viewBox="0 0 640 340" role="img" aria-label="Schematic of railway loop, double road lane and six sensors">
+<rect x="6" y="6" width="628" height="328" rx="15" class="ground"/>
+<rect x="282" y="6" width="76" height="328" class="road"/><path d="M320 6V334" class="lane-divider"/>
+<rect x="46" y="48" width="548" height="244" rx="110" fill="none" class="rail-bed"/>
+<rect x="46" y="48" width="548" height="244" rx="110" fill="none" class="ties"/>
+<rect x="36" y="38" width="568" height="264" rx="120" fill="none" class="rail"/>
+<rect x="56" y="58" width="528" height="224" rx="100" fill="none" class="rail"/>
+<path d="M282 82h76M282 258h76" class="crosswalk"/>
+<text x="320" y="163" text-anchor="middle" class="map-center">ROAD</text><text x="320" y="182" text-anchor="middle" class="map-caption">A ↕ B</text>
+<g class="sensor" id="marker-approachNear"><circle cx="116" cy="88" r="8"/><text x="116" y="111">US1</text></g>
+<g class="sensor" id="marker-hall"><circle cx="176" cy="88" r="8"/><text x="176" y="111">HALL</text></g>
+<g class="sensor" id="marker-irEnter"><circle cx="242" cy="88" r="8"/><text x="242" y="111">IR IN</text></g>
+<g class="sensor" id="marker-irExit"><circle cx="402" cy="88" r="8"/><text x="402" y="111">IR OUT</text></g>
+<g class="sensor" id="marker-lane1Near"><circle cx="264" cy="18" r="8"/><text x="238" y="22">US2</text></g>
+<g class="sensor" id="marker-lane2Near"><circle cx="376" cy="322" r="8"/><text x="405" y="326">US3</text></g>
+<g id="gate-a" class="gate" data-gate="unknown"><circle cx="281" cy="19" r="6"/><path class="arm" d="M281 19H357"/></g>
+<g id="gate-b" class="gate" data-gate="unknown"><circle cx="359" cy="322" r="6"/><path class="arm" d="M359 322H283"/></g>
+<g id="car-a" class="car" hidden><rect x="295" y="120" width="18" height="34" rx="5"/><rect x="298" y="125" width="12" height="9" rx="2" class="window"/></g>
+<g id="car-b" class="car" hidden><rect x="329" y="208" width="18" height="34" rx="5"/><rect x="332" y="227" width="12" height="9" rx="2" class="window"/></g>
+<g id="train" class="train" hidden><rect x="-39" y="-11" width="43" height="22" rx="4"/><rect x="8" y="-11" width="44" height="22" rx="5"/><rect x="36" y="-7" width="11" height="14" rx="2" class="window"/></g>
+<g id="object" hidden><circle cx="116" cy="48" r="12" class="object"/><text x="116" y="52" text-anchor="middle" class="object-text">?</text></g>
+</svg>
+</div><div class="legend"><span><i class="legend-dot active"></i> Detected</span><span><i class="legend-dot"></i> Clear</span><span><i class="legend-dot unknown"></i> Unknown</span><span><i class="legend-dot fault"></i> Suspected fault</span></div>
+<div class="progress" id="phase-progress"><span data-step="idle">1 · Idle</span><span data-step="waiting">2 · Waiting</span><span data-step="confirmed">3 · Confirmed</span><span data-step="crossing">4 · Crossing</span></div></article>
+<article class="panel"><div class="panel-head"><div><h2>Barrier controls</h2><p>Live firmware acknowledgement</p></div></div><div id="quick-controls"></div><p class="note" id="feedback" role="status">Connect to enable control.</p><small>Gate position is commanded, not independently measured.</small></article>
+</div>
+<div class="bottom-grid"><article class="panel"><div class="panel-head"><h2>Active alerts</h2><button class="quiet" data-go="diagnostics">View all →</button></div><div class="alerts"></div></article><article class="panel"><div class="panel-head"><h2>Recent activity</h2><button class="quiet" data-go="history">View log →</button></div><div id="recent"></div></article></div>
+</section>
+<section id="sensors" class="page" hidden><div class="section-intro"><h2>Live sensor telemetry</h2><p>Filtered readings from the ESP32. Distances are converted from millimeters to centimeters.</p></div><div id="sensor-grid" class="sensor-grid"></div><article class="panel"><h2>Recent ultrasonic readings</h2><p>Latest 60 received samples; gaps indicate unavailable distance.</p><canvas id="distance-chart" aria-label="Recent ultrasonic distances in centimeters" role="img"></canvas><div class="legend">US1 · Train approach &nbsp; | &nbsp; US2 · Lane A &nbsp; | &nbsp; US3 · Lane B</div></article></section>
+<section id="control" class="page" hidden><div class="section-intro"><h2>Remote control</h2><p>Only authorized MQTT accounts can publish commands; ESP32 remains the final authority.</p></div><article class="panel"><div id="full-controls"></div><p class="note command-feedback" role="status"></p></article><article class="panel"><h2>Control safety</h2><ul><li>Open and buzzer test require fresh idle telemetry and clear track sensors.</li><li>Commands use firmware session and timestamp; no retained messages or automatic retry.</li><li>Auto releases the manual hold; it does not override train logic.</li><li>Physical gate position and LCD contents are not independently reported.</li></ul></article></section>
+<section id="diagnostics" class="page" hidden><div class="section-intro"><h2>System diagnostics</h2><p>Distinguish network interruptions from sensor warnings and suspected hardware faults.</p></div>
+<article class="panel"><div class="panel-head"><div><h2>Connection diagnostics</h2><p>Browser-side observations for this connection session; all times are based on received packets.</p></div><span id="diag-link" class="pill neutral">Disconnected</span></div>
+<div class="connection-grid">
+<div><small>Browser → EMQX</small><strong id="diag-broker">—</strong></div><div><small>State subscription</small><strong id="diag-sub">—</strong></div>
+<div><small>ESP32 telemetry</small><strong id="diag-device">—</strong></div><div><small>Age of last valid packet</small><strong id="diag-age">—</strong></div>
+<div><small>Last inter-packet gap</small><strong id="diag-last-gap">—</strong></div><div><small>Longest observed gap</small><strong id="diag-max-gap">—</strong></div>
+<div><small>Valid / invalid packets</small><strong id="diag-packets">0 / 0</strong></div><div><small>Duplicate / old packets ignored</small><strong id="diag-ignored">0</strong></div>
+<div><small>Telemetry interruptions</small><strong id="diag-gaps">0</strong></div><div><small>Browser broker reconnects</small><strong id="diag-reconnects">0</strong></div>
+<div><small>ESP32 MQTT session changes</small><strong id="diag-sessions">0</strong></div><div><small>Last reported device uptime*</small><strong id="diag-uptime">—</strong></div>
+</div><p class="note" id="diag-explanation">Connect using your configured MQTT account.</p><p class="note" id="diag-recovery">No recovery observed yet.</p><p>*Reported millis() at snapshot time; wraps about every 49.7 days. A new MQTT session suggests the device reconnected; it does not prove a power reset. A large gap with an unchanged session cannot identify the precise cause by itself.</p></article>
+<article class="panel"><h2>Active alerts</h2><div class="alerts"></div></article><article class="panel"><h2>Sensor diagnostic matrix</h2><div class="table-wrap"><table><thead><tr><th>Sensor</th><th>Health</th><th>Reason / reading</th><th>Last update</th></tr></thead><tbody id="diag-body"></tbody></table></div><p class="note">No signal or stuck input does not prove a power disconnection. Normal digital inputs do not guarantee wiring integrity.</p></article></section>
+<section id="analytics" class="page" hidden><div class="section-intro"><h2>Crossing analytics</h2><p id="analytics-source">Observed event history, limited to recorded samples.</p></div><div class="metrics"><article class="metric"><small>Completed train cycles today</small><strong id="stat-trains">0</strong><span>Observed crossing → idle</span></article><article class="metric"><small>Unconfirmed approaches today</small><strong id="stat-false">0</strong><span>Observed waiting → idle</span></article><article class="metric"><small>Mean observed crossing time</small><strong id="stat-avg">—</strong><span>Completed cycles only</span></article><article class="metric"><small>Fault transitions today</small><strong id="stat-fault">0</strong><span>New suspected faults</span></article></div><article class="panel"><h2>Completed train cycles by hour</h2><canvas id="hour-chart" role="img" aria-label="Hourly completed train cycles"></canvas><p>Local time. Missing telemetry is not a zero-traffic guarantee. Vehicle counts require dedicated detection logic.</p></article></section>
+<section id="history" class="page" hidden><div class="section-intro"><h2>Event history</h2><p>Observed live transitions are stored on this browser. Import logger JSONL for archived observations.</p></div><article class="panel"><div class="toolbar"><label>Filter<select id="event-filter"><option value="all">All events</option><option value="train">Train</option><option value="sensor">Sensors</option><option value="gate">Gates</option><option value="system">System</option><option value="command">Commands</option></select></label><label class="search-label">Search<input id="event-search" placeholder="Search events"></label><button id="export">Export JSON</button><label class="file-label">Import archive<input type="file" id="import" accept=".json,.jsonl"></label></div><p class="note" id="history-note" role="status"></p><p id="import-status" role="status"></p><div class="table-wrap"><table><thead><tr><th>Timestamp</th><th>Category</th><th>Event</th></tr></thead><tbody id="event-body"></tbody></table></div><div class="pagination"><button id="prev" class="quiet">Previous</button><span id="page-info"></span><button id="next" class="quiet">Next</button></div></article></section>
+<section id="settings" class="page" hidden><div class="section-intro"><h2>Connection settings</h2><p>Connect using your existing dashboard MQTT account. Credentials are held in memory, not saved in history.</p></div><article class="panel"><h2>MQTT connection</h2><form id="connect"><label>Broker hostname<input id="host" placeholder="your deployment hostname" required autocomplete="off"></label><label>Topic prefix<input id="topic" value="crossing/demo01" required></label><label>MQTT username<input id="user" autocomplete="username" required></label><label>MQTT password<input id="password" type="password" autocomplete="current-password" required></label><div class="toolbar"><button type="submit">Connect</button><button type="button" id="disconnect" class="quiet">Disconnect</button></div></form><p class="note command-feedback" role="status"></p></article><article class="panel"><h2>Appearance & access</h2><p>Theme is saved locally. MQTT broker permissions determine access; use separate read-only and operator accounts. No passwords or service keys are embedded in this dashboard.</p><label>Control mode<select id="operator-mode"><option value="read">Read-only monitoring</option><option value="operator">Operator controls</option></select></label><p class="note">This setting is a local control interlock, not authentication. Set broker permissions independently.</p><button id="clear-history" class="quiet">Clear local history…</button></article></section>
+<footer>SmartCrossing · Educational model · ESP32 local control continues without internet</footer>
+</main></body></html>

@@ -258,13 +258,16 @@ The logger must be running and connected to receive data. Messages missed while 
 
 ## 12. Firmware repository and how to run
 
-This repository contains the latest model firmware and its connection-settings example, plus this documentation. Dashboard and logger source files are maintained separately; the live dashboard link is above.
+This repository contains the latest model firmware, its connection-settings reference, this documentation, and Dashboard V2.1 source and tests in [dashboard/](dashboard/). The optional Python logger is maintained separately. The live dashboard link is above.
 
 | File | Purpose |
 |---|---|
 | `SmartCrossingCloudfinal.ino` | ESP32 firmware |
 | `Settings.example.h` | Connection-setting reference |
 | `README.md` | Architecture, wiring and operation |
+| `dashboard/src/` | Dashboard V2.1 web source (HTML, CSS and JavaScript) |
+| `dashboard/tests/` | Dashboard core and integration tests |
+| `dashboard/README.md` | Dashboard setup, operation and diagnostics |
 
 1. Install Arduino IDE and the ESP32 board package. Choose the board configuration appropriate for your ESP32 DevKit.
 2. Install **PubSubClient** and **hd44780** from the Library Manager.
